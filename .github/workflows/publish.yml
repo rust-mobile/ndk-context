@@ -2,29 +2,21 @@ name: Publish
 
 on:
   push:
-    branches: [master]
-    paths: "**/Cargo.toml"
+    tags:
+      - "ndk-context-*"
 
 jobs:
   Publish:
     if: github.repository_owner == 'rust-mobile'
     runs-on: ubuntu-latest
-    strategy:
-      max-parallel: 1 # ensure crate order
-      fail-fast: false
-      matrix:
-        crate:
-          - { name: "ndk-context", target: "armv7-linux-androideabi" }
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      - uses: actions/checkout@v2
-      - uses: actions-rs/toolchain@v1
-        with:
-          toolchain: stable
-          target: ${{ matrix.crate.target }}
-          override: true
-      - name: Publish ${{ matrix.crate.name }}
-        uses: actions-rs/cargo@v1
-        continue-on-error: true
-        with:
-          command: publish
-          args: --manifest-path ${{ matrix.crate.name }}/Cargo.toml --target ${{ matrix.crate.target }} --token ${{ secrets.cratesio_token }}
+      - uses: actions/checkout@v7
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+      - run: cargo publish -p ndk-context
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
